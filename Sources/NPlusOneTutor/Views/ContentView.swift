@@ -27,6 +27,18 @@ struct ContentView: View {
                 .tag(4)
         }
         .frame(minWidth: 960, minHeight: 600)
+        .alert(item: $viewModel.backupPrompt) { prompt in
+            Alert(
+                title: Text("Restore backup?"),
+                message: Text("We detected an issue loading your data. Restore the most recent backup?"),
+                primaryButton: .default(Text("Restore")) {
+                    viewModel.restoreBackup()
+                },
+                secondaryButton: .cancel {
+                    viewModel.dismissBackupPrompt()
+                }
+            )
+        }
         .alert(item: $viewModel.lastError) { error in
             Alert(title: Text("Something went wrong"), message: Text(error.message), dismissButton: .default(Text("OK")))
         }

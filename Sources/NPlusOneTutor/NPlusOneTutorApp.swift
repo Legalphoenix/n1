@@ -23,11 +23,15 @@ struct NPlusOneTutorApp: App {
         }
         .commands {
             CommandMenu("Practice") {
-                Button("Start Practice") {
-                    viewModel.startPracticeSession()
-                    viewModel.requestNextBatch()
+                Button("Next Batch") {
+                    if viewModel.activeBatch == nil {
+                        viewModel.requestNextBatch()
+                    } else {
+                        NotificationCenter.default.post(name: .practicePrimaryActionRequested, object: nil)
+                    }
                 }
                 .keyboardShortcut("r", modifiers: [.command])
+                .disabled(!viewModel.canTriggerPracticePrimaryAction)
             }
         }
     }

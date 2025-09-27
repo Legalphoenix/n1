@@ -44,4 +44,32 @@ final class BatchValidatorTests: XCTestCase {
         let result = try validator.analyze(sentences: ["cat cat dog"])
         XCTAssertEqual(result.analyses.first?.struggleCount, 2)
     }
+
+    func testPunctuationMergesWithPreviousToken() throws {
+        let validator = BatchValidator(knownWords: ["han"], struggleWord: "cat")
+        let result = try validator.analyze(sentences: ["Han ser cat, eller?"])
+        guard let fragments = result.analyses.first?.fragments else {
+            return XCTFail("Expected fragments")
+        }
+        let struggleFragment = fragments.first { $0.token?.raw.lowercased() == "cat" }
+        XCTAssertEqual(struggleFragment?.text, "cat, ")
+        XCTAssertFalse(fragments.contains { $0.token == nil && $0.text == "," })
+    }
+
+    func testOtherStruggleCountIsTracked() throws {
+        let validator = BatchValidator(
+            knownWords: ["vi", "tränar"],
+            struggleWord: "mål",
+            otherStruggleWords: ["andra", "svåra"]
+        )
+
+        let result = try validator.analyze(sentences: ["Vi tränar mål och andra svåra mål."])
+        XCTAssertEqual(result.analyses.first?.otherStruggleCount, 2)
+    }
+
+    func testNovelTokensCollected() throws {
+        let validator = BatchValidator(knownWords: ["vi"], struggleWord: "mål")
+        let result = try validator.analyze(sentences: ["Vi når mål i vardagen."])
+        XCTAssertTrue(result.novelTokens.contains(BatchValidator.normalize("når")))
+    }
 }

@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 
 struct SettingsView: View {
     @EnvironmentObject private var viewModel: AppViewModel
@@ -12,7 +13,7 @@ struct SettingsView: View {
             MacSecureField(text: $viewModel.apiKey, placeholder: "API Key")
                 .frame(width: 360)
 
-            Text("The key is stored locally in UserDefaults.")
+            Text("The key is stored securely in your macOS Keychain.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
 
@@ -57,6 +58,43 @@ struct SettingsView: View {
 
             Button("Update scaffold words", action: updateScaffolds)
 
+            Divider()
+
+            Text("Diagnostics")
+                .font(.headline)
+
+            if let debug = viewModel.lastGenerationDebugSummary {
+                ScrollView {
+                    Text(debug)
+                        .font(.system(.footnote, design: .monospaced))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .frame(maxHeight: 200)
+
+                HStack {
+                    Button("Copy to clipboard") {
+                        copyToClipboard(debug)
+                    }
+                    Button("Clear") {
+                        viewModel.lastGenerationDebugSummary = nil
+                    }
+                }
+            } else {
+                Text("No generation logs yet.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            if viewModel.telemetry.totalRequests > 0 {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Batch rejection rate: \(formatPercentage(viewModel.telemetry.rejectionRate))")
+                    Text("Missing struggle rate: \(formatPercentage(viewModel.telemetry.missingStruggleRate))")
+                    Text("Average flagged tokens per batch: \(String(format: "%.2f", viewModel.telemetry.averageFlaggedTokensPerBatch))")
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            }
+
             Spacer()
         }
         .padding()
@@ -85,6 +123,16 @@ struct SettingsView: View {
         viewModel.updateConfig { config in
             config.scaffoldWords = words
         }
+    }
+
+    private func copyToClipboard(_ text: String) {
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.setString(text, forType: .string)
+    }
+
+    private func formatPercentage(_ value: Double) -> String {
+        String(format: "%.1f%%", value * 100)
     }
 }
 

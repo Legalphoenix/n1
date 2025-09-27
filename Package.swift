@@ -14,6 +14,9 @@ let package = Package(
             name: "NPlusOneTutor",
             resources: [
                 .process("Resources")
+            ],
+            linkerSettings: [
+                .linkedFramework("NaturalLanguage")
             ]
         ),
         .testTarget(

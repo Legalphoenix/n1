@@ -77,7 +77,9 @@ struct WordState: Codable, Identifiable {
 
 extension WordState {
     var reviewIntervalDays: Int {
-        max(1, Int(pow(1.8, Double(max(correctInARow, 0)))))
+        let exponent = Double(max(correctInARow, 0))
+        let days = Int(pow(1.6, exponent))
+        return min(21, max(1, days))
     }
 
     var nextReviewDate: Date {
@@ -145,12 +147,14 @@ struct PracticeSentence: Identifiable, Codable {
     let text: String
     let fragments: [SentenceFragment]
     let struggleCount: Int
+    let otherStruggleCount: Int
 
-    init(id: UUID = UUID(), text: String, fragments: [SentenceFragment], struggleCount: Int) {
+    init(id: UUID = UUID(), text: String, fragments: [SentenceFragment], struggleCount: Int, otherStruggleCount: Int) {
         self.id = id
         self.text = text
         self.fragments = fragments
         self.struggleCount = struggleCount
+        self.otherStruggleCount = otherStruggleCount
     }
 }
 

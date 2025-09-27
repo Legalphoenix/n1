@@ -31,3 +31,7 @@ extension WordState {
         return term
     }
 }
+
+extension Notification.Name {
+    static let practicePrimaryActionRequested = Notification.Name("PracticePrimaryActionRequested")
+}

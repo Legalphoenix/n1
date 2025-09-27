@@ -3,11 +3,20 @@ import SwiftUI
 struct ClassificationView: View {
     @EnvironmentObject private var viewModel: AppViewModel
     @State private var currentWord: WordState?
+    @State private var selectedBatchID: UUID?
 
     var body: some View {
         VStack(alignment: .center, spacing: 24) {
             Text("Quick classify your queue")
                 .font(.title)
+
+            if !viewModel.importBatches.isEmpty {
+                batchPicker
+            }
+
+            if let batch = selectedBatch {
+                BatchSummaryView(batch: batch)
+            }
 
             if let word = currentWord {
                 VStack(spacing: 12) {
@@ -68,7 +77,36 @@ struct ClassificationView: View {
             Spacer()
         }
         .padding()
-        .onAppear { advance() }
+        .onAppear {
+            advance()
+        }
+        .onChange(of: selectedBatchID) { _ in
+            advance()
+        }
+    }
+
+    private var batchPicker: some View {
+        HStack(spacing: 12) {
+            Text("Filter by import:")
+            Picker("Import batch", selection: $selectedBatchID) {
+                Text("All batches").tag(UUID?.none)
+                ForEach(viewModel.importBatches) { batch in
+                    Text("\(batch.filename) (\(batch.wordCount))").tag(UUID?.some(batch.id))
+                }
+            }
+            .pickerStyle(.menu)
+        }
+    }
+
+    private var selectedBatch: ImportBatchRecord? {
+        guard let id = selectedBatchID else { return nil }
+        return viewModel.importBatches.first { $0.id == id }
+    }
+
+    private var filteredQueue: [WordState] {
+        let queue = viewModel.queuedWords
+        guard let batchID = selectedBatchID else { return queue }
+        return queue.filter { $0.importBatchID == batchID }
     }
 
     private func metricCard(_ title: String, count: Int, color: Color) -> some View {
@@ -83,13 +121,44 @@ struct ClassificationView: View {
     }
 
     private func advance(skip: Bool = false) {
-        let queue = viewModel.queuedWords
+        let queue = filteredQueue
+        guard !queue.isEmpty else {
+            currentWord = nil
+            return
+        }
+
         if skip, let currentID = currentWord?.id,
-           let next = queue.first(where: { $0.id != currentID }) {
-            currentWord = next
+           let index = queue.firstIndex(where: { $0.id == currentID }) {
+            let nextIndex = queue.index(after: index)
+            currentWord = nextIndex < queue.count ? queue[nextIndex] : queue.first
         } else {
             currentWord = queue.first
         }
+    }
+}
+
+private struct BatchSummaryView: View {
+    let batch: ImportBatchRecord
+
+    private var dateLabel: String {
+        let formatter = DateFormatter()
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .short
+        return formatter.string(from: batch.createdAt)
+    }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "tray.full")
+            Text(batch.filename)
+                .fontWeight(.semibold)
+            Text("·")
+            Text("\(batch.wordCount) ord")
+            Text("·")
+            Text(dateLabel)
+                .foregroundStyle(.secondary)
+        }
+        .font(.footnote)
     }
 }
 
